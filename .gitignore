@@ -7,3 +7,6 @@
 # Local agent context and design specs
 memory-bank/
 docs/
+
+# local files
+/Font
