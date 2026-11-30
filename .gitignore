@@ -3,3 +3,7 @@
 # Added by cargo
 
 /target
+
+# Local agent context and design specs
+memory-bank/
+docs/
