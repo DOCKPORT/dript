@@ -18,4 +18,3 @@ fn main() -> iced::Result {
     .theme(modules::ui::theme)
     .run()
 }
-

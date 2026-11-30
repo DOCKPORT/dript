@@ -4,8 +4,8 @@
 //! wordmark, and the main action. The faces come from `Font/geist-font/`, which
 //! carries the OFL license.
 
-use iced::font::{Family, Stretch, Style, Weight};
 use iced::Font;
+use iced::font::{Family, Stretch, Style, Weight};
 
 /// The family name as stored inside the font files.
 pub const FAMILY: &str = "Geist";

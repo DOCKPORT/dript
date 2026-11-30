@@ -31,8 +31,7 @@ pub fn view(state: &State) -> Element<'_, Message> {
 
     let format = column![
         caption("Format"),
-        pick_list(Format::ALL, Some(state.format), Message::FormatSelected)
-            .width(Length::Fill),
+        pick_list(Format::ALL, Some(state.format), Message::FormatSelected).width(Length::Fill),
     ]
     .spacing(6);
 
@@ -43,7 +42,9 @@ pub fn view(state: &State) -> Element<'_, Message> {
                 .on_input(Message::DestinationChanged)
                 .padding(12)
                 .size(15),
-            button(text("Browse").size(14)).padding([12, 18]).on_press(Message::BrowsePressed),
+            button(text("Browse").size(14))
+                .padding([12, 18])
+                .on_press(Message::BrowsePressed),
         ]
         .spacing(8),
     ]
