@@ -1,4 +1,4 @@
-# <p align="center"><img src="logo/dript.svg" alt="DRIP'T" width="220"></p>
+# <p align="center"><img src="logo/drip't.svg" alt="DRIP'T" width="220"></p>
 
 
 
