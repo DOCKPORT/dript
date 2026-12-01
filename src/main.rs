@@ -23,7 +23,9 @@ fn main() -> iced::Result {
     .default_font(font::FONT)
     .window(window::Settings {
         size: modules::ui::scaling::Scaling::global().window_size(),
-        resizable: false,
+        // Resizable so the window can be corrected after the real monitor
+        // size is known, and so the user can shrink it if needed.
+        resizable: true,
         icon: modules::ui::icon::load(),
         ..window::Settings::default()
     })

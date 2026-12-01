@@ -89,6 +89,8 @@ pub enum Message {
     OpenRepository,
     Resized(iced::Size),
     Rescaled(window::Id, f32),
+    Opened(window::Id),
+    MonitorSize(window::Id, Option<iced::Size>),
 }
 
 pub fn update(state: &mut State, message: Message) -> Task<Message> {
@@ -146,6 +148,18 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             // that the real display scale is known.
             window::resize(id, scaling.window_size())
         }
+        Message::Opened(id) => Task::batch([
+            window::monitor_size(id).map(move |size| Message::MonitorSize(id, size)),
+            window::scale_factor(id).map(move |scale| Message::Rescaled(id, scale)),
+        ]),
+        Message::MonitorSize(id, size) => match size {
+            Some(size) => {
+                let scaling = scaling::Scaling::global();
+                scaling.set_monitor_size(size.width, size.height);
+                window::resize(id, scaling.window_size())
+            }
+            None => Task::none(),
+        },
     }
 }
 
@@ -164,6 +178,7 @@ pub fn subscription(state: &State) -> Subscription<Message> {
     let window_events = iced::window::events().filter_map(|(id, event)| match event {
         window::Event::Resized(size) => Some(Message::Resized(size)),
         window::Event::Rescaled(scale) => Some(Message::Rescaled(id, scale)),
+        window::Event::Opened { .. } => Some(Message::Opened(id)),
         _ => None,
     });
 

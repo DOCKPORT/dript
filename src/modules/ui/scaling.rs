@@ -81,6 +81,22 @@ impl Scaling {
         self.factor_bits.store(factor.to_bits(), Ordering::Relaxed);
     }
 
+    /// Apply the logical monitor size reported by the window system.
+    ///
+    /// This is the most reliable source: it already includes the display
+    /// scale, so no DPI guessing is involved.
+    pub fn set_monitor_size(&self, width: f32, height: f32) {
+        if width <= 0.0 || height <= 0.0 {
+            return;
+        }
+
+        let factor = ((width * SCREEN_SHARE) / BASE_WIDTH)
+            .min((height * SCREEN_SHARE) / BASE_HEIGHT)
+            .clamp(MIN_FACTOR, 1.0);
+
+        self.factor_bits.store(factor.to_bits(), Ordering::Relaxed);
+    }
+
     /// Recompute the factor from the real window size, in logical pixels.
     ///
     /// The window manager may hand back a smaller window than requested, and a

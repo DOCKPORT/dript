@@ -34,7 +34,10 @@ pub fn view(state: &State) -> Element<'_, Message> {
 
     let format = column![
         label("Format", sp(12.0), MUTED),
-        pick_list(Format::ALL, Some(state.format), Message::FormatSelected).width(Length::Fill),
+        pick_list(Format::ALL, Some(state.format), Message::FormatSelected)
+            .text_size(sp(15.0))
+            .padding(spx(10))
+            .width(Length::Fill),
     ]
     .spacing(sp(6.0));
 
