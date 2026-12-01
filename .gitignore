@@ -15,3 +15,5 @@ docs/
 # Local font kit. The build embeds two faces from here, but the fonts stay out
 # of git, like the packaging folder.
 /Font/
+
+/Pipeline

@@ -13,18 +13,17 @@ use super::{Event, Format, Meta, Request};
 
 /// Resolve a tool binary.
 ///
-/// Order: `PATH`, then the AppImage bundle at `$APPDIR/usr/bin`, then the
-/// folder of the running executable, then the bare name.
+/// Inside the AppImage (`APPDIR` set) only the bundled copy is used. A host
+/// copy may be missing or outdated, and a release must stay reproducible.
+/// Outside the AppImage: `PATH`, then the folder of the running executable,
+/// then the bare name.
 pub(crate) fn resolve(name: &str) -> PathBuf {
-    if on_path(name) {
-        return PathBuf::from(name);
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        return Path::new(&appdir).join("usr/bin").join(name);
     }
 
-    if let Some(appdir) = std::env::var_os("APPDIR") {
-        let bundled = Path::new(&appdir).join("usr/bin").join(name);
-        if bundled.is_file() {
-            return bundled;
-        }
+    if on_path(name) {
+        return PathBuf::from(name);
     }
 
     if let Ok(executable) = std::env::current_exe()

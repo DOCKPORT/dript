@@ -4,6 +4,9 @@ use iced::window;
 use modules::ui::font;
 
 fn main() -> iced::Result {
+    // Install or refresh the launcher entry when running as an AppImage.
+    modules::desktop_entry::ensure();
+
     iced::application(
         modules::ui::State::default,
         modules::ui::update,

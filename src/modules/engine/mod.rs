@@ -115,6 +115,17 @@ pub fn job(request: Request) -> impl Stream<Item = Event> + Send + 'static {
     )
 }
 
+/// A missing tool error, with advice that fits the run mode.
+fn missing_tool(name: &str) -> JobError {
+    let details = if std::env::var_os("APPDIR").is_some() {
+        "The AppImage is incomplete. Download it again."
+    } else {
+        "Install the tool, or run the AppImage build."
+    };
+
+    JobError::new(format!("{name} was not found."), details)
+}
+
 async fn run<S>(request: &Request, output: &mut S) -> Result<(), JobError>
 where
     S: Sink<Event> + Unpin + Send,
@@ -126,17 +137,11 @@ where
     let ffmpeg = runner::resolve("ffmpeg");
 
     if !runner::is_available(&yt_dlp) {
-        return Err(JobError::new(
-            "yt-dlp was not found.",
-            "Install yt-dlp, or run the AppImage build.",
-        ));
+        return Err(missing_tool("yt-dlp"));
     }
 
     if !runner::is_available(&ffmpeg) {
-        return Err(JobError::new(
-            "ffmpeg was not found.",
-            "Install ffmpeg, or run the AppImage build.",
-        ));
+        return Err(missing_tool("ffmpeg"));
     }
 
     let ffmpeg_dir = ffmpeg
