@@ -9,10 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// App icon, embedded at compile time so the entry is self-contained.
-const ICON_PNG: &[u8] = include_bytes!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/logo/drip't.png"
-));
+const ICON_PNG: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/logo/drip't.png"));
 
 /// The desktop file name in the standard user applications location.
 const DESKTOP_FILE: &str = "dript.desktop";
