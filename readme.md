@@ -47,7 +47,7 @@ The sample rate comes from the source, usually 48 kHz. The source stream is loss
 
 ## Distribution
 
-DRIP'T releases will be available as an AppImage which means "one app = one file", which you can download and run on your Linux system while you don't need a package manager and nothing gets changed in your system.
+DRIP'T releases are available as an AppImage which means "one app = one file", which you can download and run on your Linux system while you don't need a package manager and nothing gets changed in your system.
 
 AppImages are single-file applications that run on most Linux distributions. Download an application, make it executable, and run! No need to install. No system libraries or system preferences are altered. 
 
