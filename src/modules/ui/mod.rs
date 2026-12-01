@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use iced::task::Handle;
-use iced::{Subscription, Task};
+use iced::{Subscription, Task, window};
 
 use crate::modules::engine::{self, Format, JobError};
 
@@ -88,6 +88,7 @@ pub enum Message {
     Tick,
     OpenRepository,
     Resized(iced::Size),
+    Rescaled(window::Id, f32),
 }
 
 pub fn update(state: &mut State, message: Message) -> Task<Message> {
@@ -137,6 +138,14 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             scaling::Scaling::global().set_window_size(size.width, size.height);
             Task::none()
         }
+        Message::Rescaled(id, scale) => {
+            let scaling = scaling::Scaling::global();
+            scaling.set_display_scale(scale);
+
+            // The first window was sized with a guessed scale. Resize it now
+            // that the real display scale is known.
+            window::resize(id, scaling.window_size())
+        }
     }
 }
 
@@ -150,9 +159,13 @@ fn tick(state: &mut State) {
     }
 }
 
-/// Emit redraw ticks while a job runs, and follow window size changes.
+/// Emit redraw ticks while a job runs, and follow window size and scale.
 pub fn subscription(state: &State) -> Subscription<Message> {
-    let resized = iced::window::resize_events().map(|(_id, size)| Message::Resized(size));
+    let window_events = iced::window::events().filter_map(|(id, event)| match event {
+        window::Event::Resized(size) => Some(Message::Resized(size)),
+        window::Event::Rescaled(scale) => Some(Message::Rescaled(id, scale)),
+        _ => None,
+    });
 
     let tick = if state.job.is_running() {
         iced::time::every(Duration::from_millis(16)).map(|_| Message::Tick)
@@ -160,7 +173,7 @@ pub fn subscription(state: &State) -> Subscription<Message> {
         Subscription::none()
     };
 
-    Subscription::batch([resized, tick])
+    Subscription::batch([window_events, tick])
 }
 
 /// Open the repository page in the user browser.

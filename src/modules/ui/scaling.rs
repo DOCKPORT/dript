@@ -19,9 +19,12 @@ const SCREEN_SHARE: f32 = 0.85;
 /// Floor for the factor, so the layout never becomes unreadable.
 const MIN_FACTOR: f32 = 0.45;
 
-/// The live scale factor.
+/// The live scale factor and the values it derives from.
 pub struct Scaling {
     factor_bits: AtomicU32,
+    physical_width_bits: AtomicU32,
+    physical_height_bits: AtomicU32,
+    display_scale_bits: AtomicU32,
 }
 
 impl Scaling {
@@ -29,8 +32,16 @@ impl Scaling {
     pub fn global() -> &'static Self {
         static INSTANCE: OnceLock<Scaling> = OnceLock::new();
 
-        INSTANCE.get_or_init(|| Scaling {
-            factor_bits: AtomicU32::new(starting_factor().to_bits()),
+        INSTANCE.get_or_init(|| {
+            let (width, height) = physical_screen();
+            let scale = dpi_scale();
+
+            Scaling {
+                factor_bits: AtomicU32::new(factor_from(width, height, scale).to_bits()),
+                physical_width_bits: AtomicU32::new(width.to_bits()),
+                physical_height_bits: AtomicU32::new(height.to_bits()),
+                display_scale_bits: AtomicU32::new(scale.to_bits()),
+            }
         })
     }
 
@@ -42,6 +53,32 @@ impl Scaling {
     /// The current scale factor.
     pub fn factor(&self) -> f32 {
         f32::from_bits(self.factor_bits.load(Ordering::Relaxed))
+    }
+
+    /// The physical screen size measured at start-up.
+    fn physical(&self) -> (f32, f32) {
+        (
+            f32::from_bits(self.physical_width_bits.load(Ordering::Relaxed)),
+            f32::from_bits(self.physical_height_bits.load(Ordering::Relaxed)),
+        )
+    }
+
+    /// Apply the display scale reported by the window system.
+    ///
+    /// `Xft.dpi` is often absent, and then the first guess is wrong on a HiDPI
+    /// screen. The window event carries the real factor, so the layout and the
+    /// window are recomputed from it.
+    pub fn set_display_scale(&self, scale: f32) {
+        if scale <= 0.0 {
+            return;
+        }
+
+        self.display_scale_bits
+            .store(scale.to_bits(), Ordering::Relaxed);
+
+        let (width, height) = self.physical();
+        let factor = factor_from(width, height, scale);
+        self.factor_bits.store(factor.to_bits(), Ordering::Relaxed);
     }
 
     /// Recompute the factor from the real window size, in logical pixels.
@@ -81,20 +118,14 @@ pub fn spx(value: u16) -> u16 {
     Scaling::global().sp(f32::from(value)).round() as u16
 }
 
-fn starting_factor() -> f32 {
-    let (width, height) = logical_screen();
+/// The factor for a physical screen size and a display scale.
+fn factor_from(physical_width: f32, physical_height: f32, scale: f32) -> f32 {
+    let logical_width = physical_width / scale;
+    let logical_height = physical_height / scale;
 
-    ((width * SCREEN_SHARE) / BASE_WIDTH)
-        .min((height * SCREEN_SHARE) / BASE_HEIGHT)
+    ((logical_width * SCREEN_SHARE) / BASE_WIDTH)
+        .min((logical_height * SCREEN_SHARE) / BASE_HEIGHT)
         .clamp(MIN_FACTOR, 1.0)
-}
-
-/// The screen size in logical pixels: physical pixels divided by the DPI scale.
-fn logical_screen() -> (f32, f32) {
-    let (width, height) = physical_screen();
-    let scale = dpi_scale();
-
-    (width / scale, height / scale)
 }
 
 /// The desktop scale factor, from `Xft.dpi` when X resources are available.
