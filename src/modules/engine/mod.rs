@@ -149,9 +149,7 @@ where
     // Write the embedded cover into the job folder so ffmpeg can attach it.
     // A write failure only drops the artwork; the audio still converts.
     let cover_path = temp.path().join("cover.jpg");
-    let cover = std::fs::write(&cover_path, COVER)
-        .ok()
-        .map(|_| cover_path);
+    let cover = std::fs::write(&cover_path, COVER).ok().map(|_| cover_path);
 
     let _ = output.send(Event::Converting(0.0)).await;
 

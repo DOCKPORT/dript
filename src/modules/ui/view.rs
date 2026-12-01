@@ -201,14 +201,18 @@ fn footer(version: &str) -> Element<'static, Message> {
         .padding([0, 0])
         .on_press(Message::OpenRepository);
 
-    container(row![label, dash, link].spacing(6).align_y(iced::alignment::Vertical::Center))
-        .width(Length::Fill)
-        .align_x(Horizontal::Center)
-        .padding(iced::Padding {
-            top: 12.0,
-            ..iced::Padding::default()
-        })
-        .into()
+    container(
+        row![label, dash, link]
+            .spacing(6)
+            .align_y(iced::alignment::Vertical::Center),
+    )
+    .width(Length::Fill)
+    .align_x(Horizontal::Center)
+    .padding(iced::Padding {
+        top: 12.0,
+        ..iced::Padding::default()
+    })
+    .into()
 }
 
 fn muted_text(_theme: &Theme) -> container::Style {
