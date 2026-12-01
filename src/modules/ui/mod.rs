@@ -16,6 +16,7 @@ mod view;
 
 pub mod font;
 pub mod icon;
+pub mod scaling;
 
 pub use theme::theme;
 pub use view::view;
@@ -86,6 +87,7 @@ pub enum Message {
     Job(engine::Event),
     Tick,
     OpenRepository,
+    Resized(iced::Size),
 }
 
 pub fn update(state: &mut State, message: Message) -> Task<Message> {
@@ -131,6 +133,10 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             open_repository();
             Task::none()
         }
+        Message::Resized(size) => {
+            scaling::Scaling::global().set_window_size(size.width, size.height);
+            Task::none()
+        }
     }
 }
 
@@ -144,13 +150,17 @@ fn tick(state: &mut State) {
     }
 }
 
-/// Emit redraw ticks while a job runs, so the bar eases smoothly.
+/// Emit redraw ticks while a job runs, and follow window size changes.
 pub fn subscription(state: &State) -> Subscription<Message> {
-    if state.job.is_running() {
+    let resized = iced::window::resize_events().map(|(_id, size)| Message::Resized(size));
+
+    let tick = if state.job.is_running() {
         iced::time::every(Duration::from_millis(16)).map(|_| Message::Tick)
     } else {
         Subscription::none()
-    }
+    };
+
+    Subscription::batch([resized, tick])
 }
 
 /// Open the repository page in the user browser.

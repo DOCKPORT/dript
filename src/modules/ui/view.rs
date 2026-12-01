@@ -8,6 +8,7 @@ use iced::{
 };
 
 use super::font::SEMIBOLD;
+use super::scaling::{sp, spx};
 use super::theme::{AMBER, CARD, DANGER, LINE, MUTED, SOFT, SUCCESS};
 use super::{Format, Job, Message, State};
 
@@ -17,40 +18,40 @@ pub fn view(state: &State) -> Element<'_, Message> {
     let header = container(
         column![
             svg(svg::Handle::from_memory(LOGO))
-                .width(Length::Fixed(180.0))
-                .height(Length::Fixed(180.0)),
-            label("Rare music, saved locally.", 16.0, SOFT),
+                .width(Length::Fixed(sp(180.0)))
+                .height(Length::Fixed(sp(180.0))),
+            label("Rare music, saved locally.", sp(16.0), SOFT),
         ]
-        .spacing(10)
+        .spacing(sp(10.0))
         .align_x(Alignment::Center)
         .width(Length::Fill),
     );
 
     let link = text_input("Paste link of audio source", &state.link)
         .on_input(Message::LinkChanged)
-        .padding(12)
-        .size(15);
+        .padding(spx(12))
+        .size(sp(15.0));
 
     let format = column![
-        label("Format", 12.0, MUTED),
+        label("Format", sp(12.0), MUTED),
         pick_list(Format::ALL, Some(state.format), Message::FormatSelected).width(Length::Fill),
     ]
-    .spacing(6);
+    .spacing(sp(6.0));
 
     let destination = column![
-        label("Save to", 12.0, MUTED),
+        label("Save to", sp(12.0), MUTED),
         row![
             text_input("~/Music", &state.destination)
                 .on_input(Message::DestinationChanged)
-                .padding(12)
-                .size(15),
-            button(text("Browse").size(14))
-                .padding([12, 18])
+                .padding(spx(12))
+                .size(sp(15.0)),
+            button(text("Browse").size(sp(14.0)))
+                .padding([spx(12), spx(18)])
                 .on_press(Message::BrowsePressed),
         ]
-        .spacing(8),
+        .spacing(sp(8.0)),
     ]
-    .spacing(6);
+    .spacing(sp(6.0));
 
     let (progress_value, stage, tone) = match &state.job {
         Job::Idle => (0.0, String::from("Ready"), Tone::Muted),
@@ -77,14 +78,14 @@ pub fn view(state: &State) -> Element<'_, Message> {
     let mut status = column![
         container(
             progress_bar(0.0..=100.0, progress_value)
-                .girth(Length::Fixed(8.0))
+                .girth(Length::Fixed(sp(8.0)))
                 .length(Length::Fill)
                 .style(bar_style(tone)),
         )
         .width(Length::Fill),
         status_line(stage, tone),
     ]
-    .spacing(6);
+    .spacing(sp(6.0));
 
     if let Job::Failed(error) = &state.job {
         let first = error.details.lines().next().unwrap_or("");
@@ -102,13 +103,13 @@ pub fn view(state: &State) -> Element<'_, Message> {
     };
 
     let download = button(
-        container(text(label).size(16).font(SEMIBOLD))
+        container(text(label).size(sp(16.0)).font(SEMIBOLD))
             .width(Length::Fill)
             .align_x(Horizontal::Center),
     )
     .on_press(action)
     .width(Length::Fill)
-    .padding(14);
+    .padding(spx(14));
 
     let form = column![
         header,
@@ -119,16 +120,16 @@ pub fn view(state: &State) -> Element<'_, Message> {
         download,
         footer(concat!("v", env!("CARGO_PKG_VERSION"))),
     ]
-    .spacing(14)
+    .spacing(sp(14.0))
     .width(Length::Fill);
 
     center(
         container(form)
-            .padding(26)
+            .padding(spx(26))
             .width(Length::Fill)
             .style(card_style),
     )
-    .padding(20)
+    .padding(spx(20))
     .into()
 }
 
@@ -138,7 +139,7 @@ fn card_style(_theme: &Theme) -> container::Style {
         border: Border {
             color: LINE,
             width: 1.0,
-            radius: 14.0.into(),
+            radius: sp(14.0).into(),
         },
         ..container::Style::default()
     }
@@ -166,7 +167,7 @@ fn bar_style(tone: Tone) -> impl Fn(&Theme) -> progress_bar::Style {
         border: Border {
             color: LINE,
             width: 0.0,
-            radius: 4.0.into(),
+            radius: sp(4.0).into(),
         },
     }
 }
@@ -186,7 +187,7 @@ fn status_line(value: String, tone: Tone) -> Element<'static, Message> {
         Tone::Danger => DANGER,
     };
 
-    container(text(value).size(12))
+    container(text(value).size(sp(12.0)))
         .width(Length::Fill)
         .style(move |_theme| container::Style {
             text_color: Some(color),
@@ -196,22 +197,22 @@ fn status_line(value: String, tone: Tone) -> Element<'static, Message> {
 }
 
 fn footer(version: &str) -> Element<'static, Message> {
-    let label = container(text(version.to_owned()).size(14)).style(muted_text);
-    let dash = container(text(String::from("-")).size(14)).style(muted_text);
-    let link = button(text("GitHub").size(14))
+    let label = container(text(version.to_owned()).size(sp(14.0))).style(muted_text);
+    let dash = container(text(String::from("-")).size(sp(14.0))).style(muted_text);
+    let link = button(text("GitHub").size(sp(14.0)))
         .style(link_style)
         .padding([0, 0])
         .on_press(Message::OpenRepository);
 
     container(
         row![label, dash, link]
-            .spacing(6)
+            .spacing(sp(6.0))
             .align_y(iced::alignment::Vertical::Center),
     )
     .width(Length::Fill)
     .align_x(Horizontal::Center)
     .padding(iced::Padding {
-        top: 12.0,
+        top: sp(12.0),
         ..iced::Padding::default()
     })
     .into()
