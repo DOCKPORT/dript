@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use iced::{Subscription, Task};
 use iced::task::Handle;
+use iced::{Subscription, Task};
 
 use crate::modules::engine::{self, Format, JobError};
 
@@ -164,10 +164,17 @@ fn open_repository() {
 
 /// Spawn a program with no stdout or stderr.
 ///
+/// The AppImage sets `LD_LIBRARY_PATH` to the bundled libraries. A system tool
+/// started with that value can load the wrong libraries and fail, so the child
+/// starts with a clean environment.
+///
 /// Returns whether the spawn worked.
 fn spawn_quiet(program: &str, args: &[&str]) -> bool {
     std::process::Command::new(program)
         .args(args)
+        .env_remove("LD_LIBRARY_PATH")
+        .env_remove("LD_PRELOAD")
+        .env_remove("APPDIR")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()

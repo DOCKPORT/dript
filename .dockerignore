@@ -5,6 +5,7 @@ target/
 
 # Generated packaging output and downloaded tools.
 binary/work/
+binary/cache/
 binary/Dript.AppDir/
 binary/appimagetool
 binary/*.AppImage

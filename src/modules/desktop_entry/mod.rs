@@ -17,14 +17,19 @@ const DESKTOP_FILE: &str = "dript.desktop";
 /// The desktop entry heading in a `.desktop` file.
 const EXEC_PREFIX: &str = "Exec=";
 
+/// Characters that force quoting in the `Exec` field.
+const RESERVED: &[char] = &[
+    ' ', '\t', '"', '\'', '\\', '>', '<', '~', '|', '&', ';', '$', '*', '?', '#', '(', ')', '`',
+];
+
 /// Path to the `.desktop` file at the standard user applications location.
-fn desktop_file_path() -> Option<PathBuf> {
+pub fn desktop_file_path() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
     Some(data.join("applications").join(DESKTOP_FILE))
 }
 
 /// Path to the app icon copied to the standard user icons location.
-fn icon_path() -> Option<PathBuf> {
+pub fn icon_path() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
     Some(data.join("icons").join("dript.png"))
 }
@@ -46,21 +51,37 @@ fn parse_exec_from_desktop(path: &Path) -> Option<String> {
     None
 }
 
-/// Quote a path that contains spaces, as the desktop entry spec allows.
+/// Quote a path that contains a reserved character, as the spec requires.
+///
+/// The apostrophe matters here: `DRIP'T-x86_64.AppImage` contains one, and an
+/// unquoted entry fails to launch on most desktops.
 fn exec_value(appimage: &str) -> String {
-    if appimage.contains(' ') {
-        format!("\"{appimage}\"")
-    } else {
-        appimage.to_string()
+    if !appimage
+        .chars()
+        .any(|character| RESERVED.contains(&character))
+    {
+        return appimage.to_string();
     }
+
+    let mut quoted = String::with_capacity(appimage.len() + 2);
+    quoted.push('"');
+    for character in appimage.chars() {
+        if matches!(character, '"' | '\\' | '`' | '$') {
+            quoted.push('\\');
+        }
+        quoted.push(character);
+    }
+    quoted.push('"');
+
+    quoted
 }
 
 /// Install or refresh the desktop entry when running as an AppImage.
 ///
 /// This is a no-op when `APPIMAGE` is unset. On every launch the function
 /// compares the existing `Exec=` value with the current AppImage path. When
-/// they differ, or the entry or icon is missing, it rewrites both. Any failure
-/// is logged and never stops the application.
+/// they differ, or the icon is missing, it rewrites the entry and the icon.
+/// Any failure is logged and never stops the application.
 pub fn ensure() {
     #[cfg(target_os = "linux")]
     {
@@ -102,7 +123,7 @@ pub fn ensure() {
 
         let desktop_content = format!(
             "[Desktop Entry]\n\
-             Name=DRIP'T\n\
+             Name=DRIPT\n\
              Exec={exec}\n\
              Icon={}\n\
              Type=Application\n\
