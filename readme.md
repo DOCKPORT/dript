@@ -4,10 +4,6 @@
 
 DRIP'T is a Linux desktop application for record collectors. Paste a link, pick a format, pick a folder, and the track lands on your disk. No account, no cloud, no library to manage.
 
-## Status
-
-Early development. All three formats work from a source build. The AppImage build comes next.
-
 ## Features
 
 - One window, one page, no settings screen.
@@ -15,6 +11,9 @@ Early development. All three formats work from a source build. The AppImage buil
 - Download and conversion progress in one place.
 - Cancel at any time. No partial file and no temporary folder remain.
 - The track title becomes the file name and the title tag.
+
+
+![dript](logo/a.png)
 
 ## Tech stack
 
