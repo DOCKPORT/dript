@@ -16,6 +16,9 @@ use crate::modules::app_data_dir::TempJob;
 
 pub use error::JobError;
 
+/// Cover art shipped inside the binary. MP3 and FLAC carry it; WAV cannot.
+const COVER: &[u8] = include_bytes!("../../../logo/art.jpg");
+
 /// The audio format the user picks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -143,6 +146,13 @@ where
     let meta = runner::download(&yt_dlp, ffmpeg_dir, request, temp.path(), output).await?;
     let final_path = runner::output_path(request, &meta);
 
+    // Write the embedded cover into the job folder so ffmpeg can attach it.
+    // A write failure only drops the artwork; the audio still converts.
+    let cover_path = temp.path().join("cover.jpg");
+    let cover = std::fs::write(&cover_path, COVER)
+        .ok()
+        .map(|_| cover_path);
+
     let _ = output.send(Event::Converting(0.0)).await;
 
     if let Err(error) = runner::convert(
@@ -151,6 +161,7 @@ where
         &final_path,
         request.format,
         &meta,
+        cover.as_deref(),
         output,
     )
     .await

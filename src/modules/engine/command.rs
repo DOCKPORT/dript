@@ -50,28 +50,43 @@ pub(crate) fn yt_dlp(
 }
 
 /// Build the ffmpeg command that converts the temporary file.
+///
+/// When `cover` is present, the image is attached as cover art. WAV is
+/// excluded: RIFF cannot hold an attached picture.
 pub(crate) fn ffmpeg(
     binary: &Path,
     input: &Path,
     output: &Path,
     format: Format,
     meta: &Meta,
+    cover: Option<&Path>,
 ) -> Command {
     let mut command = Command::new(binary);
 
-    command
-        .arg("-nostdin")
-        .arg("-y")
-        .arg("-i")
-        .arg(input)
-        .arg("-progress")
-        .arg("pipe:1")
-        .arg("-nostats")
-        .arg("-vn");
+    command.arg("-nostdin").arg("-y").arg("-i").arg(input);
+
+    let cover = cover.filter(|_| !matches!(format, Format::Wav));
+
+    if let Some(cover) = cover {
+        command.arg("-i").arg(cover);
+    }
+
+    command.arg("-progress").arg("pipe:1").arg("-nostats");
+
+    if cover.is_some() {
+        command
+            .args(["-map", "0:a", "-map", "1:v"])
+            .args(["-c:v", "copy"])
+            .args(["-disposition:v", "attached_pic"])
+            .args(["-metadata:s:v", "title=Album cover"])
+            .args(["-metadata:s:v", "comment=Cover (front)"]);
+    } else {
+        command.arg("-vn");
+    }
 
     match format {
         Format::Mp3 => {
-            command.args(["-c:a", "libmp3lame", "-q:a", "0"]);
+            command.args(["-c:a", "libmp3lame", "-q:a", "0", "-id3v2_version", "3"]);
         }
         Format::Wav => {
             command.args(["-c:a", "pcm_s16le"]);

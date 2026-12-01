@@ -136,6 +136,7 @@ pub(crate) async fn convert<S>(
     output_path: &Path,
     format: Format,
     meta: &Meta,
+    cover: Option<&Path>,
     output: &mut S,
 ) -> Result<(), JobError>
 where
@@ -145,7 +146,7 @@ where
     let log = File::create(&log_path)
         .map_err(|error| JobError::new("Cannot create the job log.", error.to_string()))?;
 
-    let mut process = command::ffmpeg(ffmpeg, input, output_path, format, meta);
+    let mut process = command::ffmpeg(ffmpeg, input, output_path, format, meta, cover);
     process.stdout(Stdio::piped()).stderr(log);
     process.kill_on_drop(true);
 
