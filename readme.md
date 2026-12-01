@@ -56,6 +56,10 @@ Unlike other applications, AppImages do not need to be installed before they can
 
 More info on AppImage: https://appimage.org/
 
+## Troubleshooting
+
+The download engine is yt-dlp, and it changes often because sites change. If a download fails, first get the latest DRIP'T release: it ships a newer pinned yt-dlp. If the problem continues, open an issue with the link and the error text that the app shows.
+
 ## Credits
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp): Unlicense.

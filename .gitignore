@@ -8,5 +8,10 @@
 memory-bank/
 docs/
 
-# local files
-/Font
+# Packaging workspace, local only. Same approach as Silo: the scripts and the
+# pinned versions stay on disk and out of git.
+/binary/
+
+# Local font kit. The build embeds two faces from here, but the fonts stay out
+# of git, like the packaging folder.
+/Font/

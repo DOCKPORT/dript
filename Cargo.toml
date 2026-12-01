@@ -9,3 +9,4 @@ tokio = { version = "1", features = ["rt", "process", "io-util"] }
 rfd = "0.17"
 thiserror = "2"
 dirs = "6"
+image = { version = "0.25", default-features = false, features = ["png"] }

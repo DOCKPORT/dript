@@ -1,5 +1,6 @@
 mod modules;
 
+use iced::window;
 use modules::ui::font;
 
 fn main() -> iced::Result {
@@ -12,8 +13,12 @@ fn main() -> iced::Result {
     .font(font::REGULAR_BYTES)
     .font(font::SEMIBOLD_BYTES)
     .default_font(font::FONT)
-    .window_size([460.0, 700.0])
-    .resizable(false)
+    .window(window::Settings {
+        size: iced::Size::new(460.0, 700.0),
+        resizable: false,
+        icon: modules::ui::icon::load(),
+        ..window::Settings::default()
+    })
     .centered()
     .theme(modules::ui::theme)
     .run()

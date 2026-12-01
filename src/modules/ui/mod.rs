@@ -14,6 +14,7 @@ mod theme;
 mod view;
 
 pub mod font;
+pub mod icon;
 
 pub use theme::theme;
 pub use view::view;

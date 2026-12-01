@@ -1,0 +1,14 @@
+# Keep the build context small.
+target/
+.git/
+.vscode/
+
+# Generated packaging output and downloaded tools.
+binary/work/
+binary/Dript.AppDir/
+binary/appimagetool
+binary/*.AppImage
+
+# Local-only notes.
+memory-bank/
+docs/
