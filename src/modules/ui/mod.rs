@@ -4,8 +4,9 @@
 //! lives in [`view`], and the colors and theme live in [`theme`].
 
 use std::path::PathBuf;
+use std::time::Duration;
 
-use iced::Task;
+use iced::{Subscription, Task};
 use iced::task::Handle;
 
 use crate::modules::engine::{self, Format, JobError};
@@ -45,6 +46,10 @@ pub struct State {
     destination: String,
     job: Job,
     cancel: Option<Handle>,
+    /// Latest progress from the engine.
+    target: f32,
+    /// Progress shown on the bar, eased toward `target`.
+    shown: f32,
 }
 
 impl Default for State {
@@ -55,6 +60,8 @@ impl Default for State {
             destination: default_destination(),
             job: Job::Idle,
             cancel: None,
+            target: 0.0,
+            shown: 0.0,
         }
     }
 }
@@ -77,6 +84,7 @@ pub enum Message {
     DownloadPressed,
     CancelPressed,
     Job(engine::Event),
+    Tick,
     OpenRepository,
 }
 
@@ -106,6 +114,8 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             if let Some(cancel) = state.cancel.take() {
                 cancel.abort();
             }
+            state.target = 0.0;
+            state.shown = 0.0;
             state.job = Job::Idle;
             Task::none()
         }
@@ -113,10 +123,33 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             apply(state, event);
             Task::none()
         }
+        Message::Tick => {
+            tick(state);
+            Task::none()
+        }
         Message::OpenRepository => {
             open_repository();
             Task::none()
         }
+    }
+}
+
+/// Ease the shown bar value toward the latest engine value.
+fn tick(state: &mut State) {
+    let distance = state.target - state.shown;
+    if distance.abs() < 0.5 {
+        state.shown = state.target;
+    } else {
+        state.shown += distance * 0.2;
+    }
+}
+
+/// Emit redraw ticks while a job runs, so the bar eases smoothly.
+pub fn subscription(state: &State) -> Subscription<Message> {
+    if state.job.is_running() {
+        iced::time::every(Duration::from_millis(16)).map(|_| Message::Tick)
+    } else {
+        Subscription::none()
     }
 }
 
@@ -143,10 +176,24 @@ fn spawn_quiet(program: &str, args: &[&str]) -> bool {
 
 fn apply(state: &mut State, event: engine::Event) {
     match event {
-        engine::Event::Downloading(percent) => state.job = Job::Downloading(percent),
-        engine::Event::Converting(percent) => state.job = Job::Converting(percent),
+        engine::Event::Downloading(percent) => {
+            if !matches!(state.job, Job::Downloading(_)) {
+                state.shown = 0.0;
+            }
+            state.target = percent;
+            state.job = Job::Downloading(percent);
+        }
+        engine::Event::Converting(percent) => {
+            if !matches!(state.job, Job::Converting(_)) {
+                state.shown = 0.0;
+            }
+            state.target = percent;
+            state.job = Job::Converting(percent);
+        }
         engine::Event::Finished { path, title } => {
             state.cancel = None;
+            state.target = 100.0;
+            state.shown = 100.0;
             state.job = Job::Done { path, title };
         }
         engine::Event::Failed(error) => {
@@ -165,10 +212,14 @@ fn start(state: &mut State) -> Task<Message> {
         Ok(request) => {
             let (task, cancel) = Task::run(engine::job(request), Message::Job).abortable();
             state.cancel = Some(cancel);
+            state.target = 0.0;
+            state.shown = 0.0;
             state.job = Job::Downloading(0.0);
             task
         }
         Err(error) => {
+            state.target = 0.0;
+            state.shown = 0.0;
             state.job = Job::Failed(error);
             Task::none()
         }

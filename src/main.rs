@@ -24,6 +24,7 @@ fn main() -> iced::Result {
         ..window::Settings::default()
     })
     .centered()
+    .subscription(modules::ui::subscription)
     .theme(modules::ui::theme)
     .run()
 }

@@ -54,8 +54,8 @@ pub fn view(state: &State) -> Element<'_, Message> {
 
     let (progress_value, stage, tone) = match &state.job {
         Job::Idle => (0.0, String::from("Ready"), Tone::Muted),
-        Job::Downloading(percent) => (*percent, format!("Downloading {percent:.0}%"), Tone::Muted),
-        Job::Converting(percent) => (*percent, format!("Converting {percent:.0}%"), Tone::Muted),
+        Job::Downloading(percent) => (state.shown, format!("Downloading {percent:.0}%"), Tone::Muted),
+        Job::Converting(percent) => (state.shown, format!("Converting {percent:.0}%"), Tone::Muted),
         Job::Done { path, title } => {
             let folder = path
                 .parent()
