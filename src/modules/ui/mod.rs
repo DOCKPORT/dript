@@ -18,6 +18,9 @@ pub mod font;
 pub use theme::theme;
 pub use view::view;
 
+/// Repository link shown in the window footer.
+const REPOSITORY: &str = "https://github.com/DOCKPORT/dript";
+
 /// Where the current job stands.
 #[derive(Debug, Clone)]
 pub enum Job {
@@ -73,6 +76,7 @@ pub enum Message {
     DownloadPressed,
     CancelPressed,
     Job(engine::Event),
+    OpenRepository,
 }
 
 pub fn update(state: &mut State, message: Message) -> Task<Message> {
@@ -108,6 +112,30 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             apply(state, event);
             Task::none()
         }
+        Message::OpenRepository => {
+            open_repository();
+            Task::none()
+        }
+    }
+}
+
+/// Open the repository page in the user browser.
+///
+/// `xdg-open` covers most desktops. `gio open` is the fallback.
+fn open_repository() {
+    let mut command = std::process::Command::new("xdg-open");
+    command
+        .arg(REPOSITORY)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+
+    if command.spawn().is_err() {
+        let _ = std::process::Command::new("gio")
+            .arg("open")
+            .arg(REPOSITORY)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
     }
 }
 

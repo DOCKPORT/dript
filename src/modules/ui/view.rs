@@ -3,10 +3,10 @@
 use iced::widget::{
     button, center, column, container, pick_list, progress_bar, row, svg, text, text_input,
 };
-use iced::{Alignment, Background, Border, Element, Length, Theme, alignment::Horizontal};
+use iced::{Alignment, Background, Border, Element, Length, Shadow, Theme, alignment::Horizontal};
 
 use super::font::SEMIBOLD;
-use super::theme::{CARD, DANGER, LINE, MUTED, SOFT, SUCCESS};
+use super::theme::{AMBER, CARD, DANGER, LINE, MUTED, SOFT, SUCCESS};
 use super::{Format, Job, Message, State};
 
 const LOGO: &[u8] = include_bytes!("../../../logo/drip't.svg");
@@ -65,7 +65,13 @@ pub fn view(state: &State) -> Element<'_, Message> {
     };
 
     let mut status = column![
-        container(progress_bar(0.0..=100.0, progress_value)).width(Length::Fill),
+        container(
+            progress_bar(0.0..=100.0, progress_value)
+                .girth(Length::Fixed(8.0))
+                .length(Length::Fill)
+                .style(bar_style(tone)),
+        )
+        .width(Length::Fill),
         status_line(stage, tone),
     ]
     .spacing(6);
@@ -146,7 +152,24 @@ fn slogan(value: &str) -> Element<'_, Message> {
         .into()
 }
 
-/// Color of a status line.
+/// A thin pipe: flat track, rounded ends, and a tone-colored fill.
+fn bar_style(tone: Tone) -> impl Fn(&Theme) -> progress_bar::Style {
+    move |_theme| progress_bar::Style {
+        background: Background::Color(LINE),
+        bar: Background::Color(match tone {
+            Tone::Muted => AMBER,
+            Tone::Success => SUCCESS,
+            Tone::Danger => DANGER,
+        }),
+        border: Border {
+            color: LINE,
+            width: 0.0,
+            radius: 4.0.into(),
+        },
+    }
+}
+
+/// The status line color for a tone.
 #[derive(Clone, Copy)]
 enum Tone {
     Muted,
@@ -170,17 +193,42 @@ fn status_line(value: String, tone: Tone) -> Element<'static, Message> {
         .into()
 }
 
-fn footer(value: &str) -> Element<'_, Message> {
-    container(text(value).size(14))
+fn footer(version: &str) -> Element<'static, Message> {
+    let label = container(text(version.to_owned()).size(14)).style(muted_text);
+    let dash = container(text(String::from("-")).size(14)).style(muted_text);
+    let link = button(text("GitHub").size(14))
+        .style(link_style)
+        .padding([0, 0])
+        .on_press(Message::OpenRepository);
+
+    container(row![label, dash, link].spacing(6).align_y(iced::alignment::Vertical::Center))
         .width(Length::Fill)
         .align_x(Horizontal::Center)
         .padding(iced::Padding {
             top: 12.0,
             ..iced::Padding::default()
         })
-        .style(|_theme| container::Style {
-            text_color: Some(MUTED),
-            ..container::Style::default()
-        })
         .into()
+}
+
+fn muted_text(_theme: &Theme) -> container::Style {
+    container::Style {
+        text_color: Some(MUTED),
+        ..container::Style::default()
+    }
+}
+
+fn link_style(_theme: &Theme, status: button::Status) -> button::Style {
+    let color = match status {
+        button::Status::Hovered | button::Status::Pressed => AMBER,
+        _ => MUTED,
+    };
+
+    button::Style {
+        background: None,
+        text_color: color,
+        border: Border::default(),
+        shadow: Shadow::default(),
+        snap: false,
+    }
 }
