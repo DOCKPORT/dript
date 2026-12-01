@@ -69,10 +69,7 @@ pub struct Meta {
 pub enum Event {
     Downloading(f32),
     Converting(f32),
-    Finished {
-        path: PathBuf,
-        title: String,
-    },
+    Finished { path: PathBuf, title: String },
     Failed(JobError),
 }
 
@@ -93,9 +90,7 @@ pub fn request(url: &str, destination: &str, format: Format) -> Result<Request, 
     let destination = PathBuf::from(destination.trim());
 
     if !destination.is_dir() {
-        return Err(JobError::simple(
-            "Choose a destination folder that exists.",
-        ));
+        return Err(JobError::simple("Choose a destination folder that exists."));
     }
 
     Ok(Request {
@@ -121,9 +116,8 @@ async fn run<S>(request: &Request, output: &mut S) -> Result<(), JobError>
 where
     S: Sink<Event> + Unpin + Send,
 {
-    let temp = TempJob::create().map_err(|error| {
-        JobError::new("Cannot create a temporary folder.", error.to_string())
-    })?;
+    let temp = TempJob::create()
+        .map_err(|error| JobError::new("Cannot create a temporary folder.", error.to_string()))?;
 
     let yt_dlp = runner::resolve("yt-dlp");
     let ffmpeg = runner::resolve("ffmpeg");

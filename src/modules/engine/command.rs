@@ -32,7 +32,9 @@ pub(crate) fn yt_dlp(
         .arg("--no-simulate")
         .arg("--no-warnings")
         .arg("--progress-template")
-        .arg(format!("download:{PROGRESS_PREFIX}%(progress._percent_str)s"))
+        .arg(format!(
+            "download:{PROGRESS_PREFIX}%(progress._percent_str)s"
+        ))
         .arg("--print")
         .arg(format!("{META_PREFIX}%(title)s\t%(duration)s"))
         .arg("-o")

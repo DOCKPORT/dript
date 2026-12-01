@@ -171,13 +171,12 @@ where
             }
         };
 
-        if let Some(value) = line.strip_prefix("out_time_ms=") {
-            if let Ok(micros) = value.trim().parse::<f32>()
-                && meta.duration > 0.0
-            {
-                let percent = (micros / 1_000_000.0 / meta.duration * 100.0).clamp(0.0, 100.0);
-                let _ = output.send(Event::Converting(percent)).await;
-            }
+        if let Some(value) = line.strip_prefix("out_time_ms=")
+            && let Ok(micros) = value.trim().parse::<f32>()
+            && meta.duration > 0.0
+        {
+            let percent = (micros / 1_000_000.0 / meta.duration * 100.0).clamp(0.0, 100.0);
+            let _ = output.send(Event::Converting(percent)).await;
         }
     }
 
@@ -313,4 +312,3 @@ fn sanitize(value: &str) -> String {
         trimmed.to_string()
     }
 }
-

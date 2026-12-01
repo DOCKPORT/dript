@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use iced::task::Handle;
 use iced::Task;
+use iced::task::Handle;
 
 use crate::modules::engine::{self, Format, JobError};
 
@@ -24,10 +24,7 @@ pub enum Job {
     Idle,
     Downloading(f32),
     Converting(f32),
-    Done {
-        path: PathBuf,
-        title: String,
-    },
+    Done { path: PathBuf, title: String },
     Failed(JobError),
 }
 
