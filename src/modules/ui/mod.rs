@@ -3,7 +3,12 @@
 //! The state, the message type, and the update function live here. The layout
 //! lives in [`view`], and the colors and theme live in [`theme`].
 
+use std::path::PathBuf;
+
+use iced::task::Handle;
 use iced::Task;
+
+use crate::modules::engine::{self, Format, JobError};
 
 mod theme;
 mod view;
@@ -13,25 +18,22 @@ pub mod font;
 pub use theme::theme;
 pub use view::view;
 
-/// The audio format the user picks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Format {
-    Mp3,
-    Wav,
-    Flac,
+/// Where the current job stands.
+#[derive(Debug, Clone)]
+pub enum Job {
+    Idle,
+    Downloading(f32),
+    Converting(f32),
+    Done {
+        path: PathBuf,
+        title: String,
+    },
+    Failed(JobError),
 }
 
-impl Format {
-    pub(crate) const ALL: [Format; 3] = [Format::Mp3, Format::Wav, Format::Flac];
-}
-
-impl std::fmt::Display for Format {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Format::Mp3 => "MP3",
-            Format::Wav => "WAV",
-            Format::Flac => "FLAC",
-        })
+impl Job {
+    fn is_running(&self) -> bool {
+        matches!(self, Job::Downloading(_) | Job::Converting(_))
     }
 }
 
@@ -40,6 +42,8 @@ pub struct State {
     link: String,
     format: Format,
     destination: String,
+    job: Job,
+    cancel: Option<Handle>,
 }
 
 impl Default for State {
@@ -48,6 +52,8 @@ impl Default for State {
             link: String::new(),
             format: Format::Mp3,
             destination: default_destination(),
+            job: Job::Idle,
+            cancel: None,
         }
     }
 }
@@ -68,6 +74,8 @@ pub enum Message {
     BrowsePressed,
     DestinationPicked(Option<String>),
     DownloadPressed,
+    CancelPressed,
+    Job(engine::Event),
 }
 
 pub fn update(state: &mut State, message: Message) -> Task<Message> {
@@ -91,8 +99,52 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
             }
             Task::none()
         }
-        // Static milestone: this action has no behavior yet.
-        Message::DownloadPressed => Task::none(),
+        Message::DownloadPressed => start(state),
+        Message::CancelPressed => {
+            if let Some(cancel) = state.cancel.take() {
+                cancel.abort();
+            }
+            state.job = Job::Idle;
+            Task::none()
+        }
+        Message::Job(event) => {
+            apply(state, event);
+            Task::none()
+        }
+    }
+}
+
+fn apply(state: &mut State, event: engine::Event) {
+    match event {
+        engine::Event::Downloading(percent) => state.job = Job::Downloading(percent),
+        engine::Event::Converting(percent) => state.job = Job::Converting(percent),
+        engine::Event::Finished { path, title } => {
+            state.cancel = None;
+            state.job = Job::Done { path, title };
+        }
+        engine::Event::Failed(error) => {
+            state.cancel = None;
+            state.job = Job::Failed(error);
+        }
+    }
+}
+
+fn start(state: &mut State) -> Task<Message> {
+    if state.job.is_running() {
+        return Task::none();
+    }
+
+    match engine::request(&state.link, &state.destination, state.format) {
+        Ok(request) => {
+            let (task, cancel) = Task::run(engine::job(request), Message::Job).abortable();
+            state.cancel = Some(cancel);
+            state.job = Job::Downloading(0.0);
+            task
+        }
+        Err(error) => {
+            state.job = Job::Failed(error);
+            Task::none()
+        }
     }
 }
 

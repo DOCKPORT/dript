@@ -6,8 +6,8 @@ use iced::widget::{
 use iced::{Alignment, Background, Border, Element, Length, Theme, alignment::Horizontal};
 
 use super::font::SEMIBOLD;
-use super::theme::{CARD, LINE, MUTED, SOFT};
-use super::{Format, Message, State};
+use super::theme::{CARD, DANGER, LINE, MUTED, SOFT, SUCCESS};
+use super::{Format, Job, Message, State};
 
 const LOGO: &[u8] = include_bytes!("../../../logo/drip't.svg");
 
@@ -50,18 +50,47 @@ pub fn view(state: &State) -> Element<'_, Message> {
     ]
     .spacing(6);
 
-    let status = column![
-        container(progress_bar(0.0..=100.0, 0.0)).width(Length::Fill),
-        caption("Ready"),
+    let (progress_value, stage, tone) = match &state.job {
+        Job::Idle => (0.0, String::from("Ready"), Tone::Muted),
+        Job::Downloading(percent) => (*percent, format!("Downloading {percent:.0}%"), Tone::Muted),
+        Job::Converting(percent) => (*percent, format!("Converting {percent:.0}%"), Tone::Muted),
+        Job::Done { path, title } => {
+            let folder = path
+                .parent()
+                .map(|parent| parent.display().to_string())
+                .unwrap_or_default();
+            (100.0, format!("Saved {title} to {folder}"), Tone::Success)
+        }
+        Job::Failed(error) => (0.0, error.message.clone(), Tone::Danger),
+    };
+
+    let mut status = column![
+        container(progress_bar(0.0..=100.0, progress_value)).width(Length::Fill),
+        status_line(stage, tone),
     ]
     .spacing(6);
 
+    if let Job::Failed(error) = &state.job {
+        let first = error.details.lines().next().unwrap_or("");
+        if !first.is_empty() {
+            status = status.push(status_line(first.to_owned(), Tone::Muted));
+        }
+    }
+
+    let running = matches!(state.job, Job::Downloading(_) | Job::Converting(_));
+    let label = if running { "Cancel" } else { "Download" };
+    let action = if running {
+        Message::CancelPressed
+    } else {
+        Message::DownloadPressed
+    };
+
     let download = button(
-        container(text("Download").size(16).font(SEMIBOLD))
+        container(text(label).size(16).font(SEMIBOLD))
             .width(Length::Fill)
             .align_x(Horizontal::Center),
     )
-    .on_press(Message::DownloadPressed)
+    .on_press(action)
     .width(Length::Fill)
     .padding(14);
 
@@ -112,6 +141,30 @@ fn slogan(value: &str) -> Element<'_, Message> {
     container(text(value).size(16))
         .style(|_theme| container::Style {
             text_color: Some(SOFT),
+            ..container::Style::default()
+        })
+        .into()
+}
+
+/// Color of a status line.
+#[derive(Clone, Copy)]
+enum Tone {
+    Muted,
+    Success,
+    Danger,
+}
+
+fn status_line(value: String, tone: Tone) -> Element<'static, Message> {
+    let color = match tone {
+        Tone::Muted => MUTED,
+        Tone::Success => SUCCESS,
+        Tone::Danger => DANGER,
+    };
+
+    container(text(value).size(12))
+        .width(Length::Fill)
+        .style(move |_theme| container::Style {
+            text_color: Some(color),
             ..container::Style::default()
         })
         .into()
