@@ -28,10 +28,11 @@ impl TempJob {
             .duration_since(UNIX_EPOCH)
             .map(|elapsed| elapsed.as_nanos())
             .unwrap_or(0);
-        let path = base
-            .join("jobs")
-            .join(format!("{}-{stamp}", std::process::id()));
-        fs::create_dir_all(&path)?;
+        let jobs_dir = base.join("jobs");
+        fs::create_dir_all(&jobs_dir)?;
+        let path = jobs_dir.join(format!("{}-{stamp}", std::process::id()));
+        // Create the leaf alone, so a name clash fails instead of sharing a folder.
+        fs::create_dir(&path)?;
         Ok(Self { path })
     }
 

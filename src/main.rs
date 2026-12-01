@@ -5,7 +5,8 @@ use modules::ui::font;
 
 fn main() -> iced::Result {
     // Install or refresh the launcher entry when running as an AppImage.
-    modules::desktop_entry::ensure();
+    // Run it off the main thread so file writes never delay the window.
+    std::thread::spawn(modules::desktop_entry::ensure);
 
     iced::application(
         modules::ui::State::default,

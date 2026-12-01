@@ -124,20 +124,21 @@ pub fn update(state: &mut State, message: Message) -> Task<Message> {
 ///
 /// `xdg-open` covers most desktops. `gio open` is the fallback.
 fn open_repository() {
-    let mut command = std::process::Command::new("xdg-open");
-    command
-        .arg(REPOSITORY)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-
-    if command.spawn().is_err() {
-        let _ = std::process::Command::new("gio")
-            .arg("open")
-            .arg(REPOSITORY)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn();
+    if !spawn_quiet("xdg-open", &[REPOSITORY]) {
+        let _ = spawn_quiet("gio", &["open", REPOSITORY]);
     }
+}
+
+/// Spawn a program with no stdout or stderr.
+///
+/// Returns whether the spawn worked.
+fn spawn_quiet(program: &str, args: &[&str]) -> bool {
+    std::process::Command::new(program)
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .is_ok()
 }
 
 fn apply(state: &mut State, event: engine::Event) {

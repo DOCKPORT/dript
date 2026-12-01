@@ -3,7 +3,9 @@
 use iced::widget::{
     button, center, column, container, pick_list, progress_bar, row, svg, text, text_input,
 };
-use iced::{Alignment, Background, Border, Element, Length, Shadow, Theme, alignment::Horizontal};
+use iced::{
+    Alignment, Background, Border, Color, Element, Length, Shadow, Theme, alignment::Horizontal,
+};
 
 use super::font::SEMIBOLD;
 use super::theme::{AMBER, CARD, DANGER, LINE, MUTED, SOFT, SUCCESS};
@@ -17,7 +19,7 @@ pub fn view(state: &State) -> Element<'_, Message> {
             svg(svg::Handle::from_memory(LOGO))
                 .width(Length::Fixed(180.0))
                 .height(Length::Fixed(180.0)),
-            slogan("Rare music, saved locally."),
+            label("Rare music, saved locally.", 16.0, SOFT),
         ]
         .spacing(10)
         .align_x(Alignment::Center)
@@ -30,13 +32,13 @@ pub fn view(state: &State) -> Element<'_, Message> {
         .size(15);
 
     let format = column![
-        caption("Format"),
+        label("Format", 12.0, MUTED),
         pick_list(Format::ALL, Some(state.format), Message::FormatSelected).width(Length::Fill),
     ]
     .spacing(6);
 
     let destination = column![
-        caption("Save to"),
+        label("Save to", 12.0, MUTED),
         row![
             text_input("~/Music", &state.destination)
                 .on_input(Message::DestinationChanged)
@@ -134,19 +136,11 @@ fn card_style(_theme: &Theme) -> container::Style {
     }
 }
 
-fn caption(value: &str) -> Element<'_, Message> {
-    container(text(value).size(12))
-        .style(|_theme| container::Style {
-            text_color: Some(MUTED),
-            ..container::Style::default()
-        })
-        .into()
-}
-
-fn slogan(value: &str) -> Element<'_, Message> {
-    container(text(value).size(16))
-        .style(|_theme| container::Style {
-            text_color: Some(SOFT),
+/// A single line of colored text.
+fn label(value: &str, size: f32, color: Color) -> Element<'_, Message> {
+    container(text(value).size(size))
+        .style(move |_theme| container::Style {
+            text_color: Some(color),
             ..container::Style::default()
         })
         .into()

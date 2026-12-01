@@ -8,7 +8,7 @@ use iced::Font;
 use iced::font::{Family, Stretch, Style, Weight};
 
 /// The family name as stored inside the font files.
-pub const FAMILY: &str = "Geist";
+const FAMILY: &str = "Geist";
 
 /// Body text.
 pub const REGULAR: Font = Font {
@@ -20,10 +20,8 @@ pub const REGULAR: Font = Font {
 
 /// Headings and the main action.
 pub const SEMIBOLD: Font = Font {
-    family: Family::Name(FAMILY),
     weight: Weight::Semibold,
-    stretch: Stretch::Normal,
-    style: Style::Normal,
+    ..REGULAR
 };
 
 /// The default font of the application.

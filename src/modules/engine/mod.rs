@@ -7,6 +7,7 @@
 pub mod command;
 pub mod error;
 pub mod runner;
+pub mod tools;
 
 use std::path::PathBuf;
 
@@ -133,15 +134,13 @@ where
     let temp = TempJob::create()
         .map_err(|error| JobError::new("Cannot create a temporary folder.", error.to_string()))?;
 
-    let yt_dlp = runner::resolve("yt-dlp");
-    let ffmpeg = runner::resolve("ffmpeg");
+    let yt_dlp = tools::resolve("yt-dlp");
+    let ffmpeg = tools::resolve("ffmpeg");
 
-    if !runner::is_available(&yt_dlp) {
-        return Err(missing_tool("yt-dlp"));
-    }
-
-    if !runner::is_available(&ffmpeg) {
-        return Err(missing_tool("ffmpeg"));
+    for (name, tool) in [("yt-dlp", &yt_dlp), ("ffmpeg", &ffmpeg)] {
+        if !tools::is_available(tool) {
+            return Err(missing_tool(name));
+        }
     }
 
     let ffmpeg_dir = ffmpeg

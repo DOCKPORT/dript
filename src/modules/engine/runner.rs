@@ -1,60 +1,60 @@
-//! Binary resolution, process control, and output parsing.
+//! Process control and output parsing.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 
 use iced::futures::{Sink, SinkExt};
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, BufReader, Lines};
+use tokio::process::{Child, ChildStdout, Command};
 
 use super::command::{self, META_PREFIX, PROGRESS_PREFIX};
 use super::error::JobError;
 use super::{Event, Format, Meta, Request};
 
-/// Resolve a tool binary.
+/// Start a process with stderr written to a log file.
 ///
-/// Inside the AppImage (`APPDIR` set) only the bundled copy is used. A host
-/// copy may be missing or outdated, and a release must stay reproducible.
-/// Outside the AppImage: `PATH`, then the folder of the running executable,
-/// then the bare name.
-pub(crate) fn resolve(name: &str) -> PathBuf {
-    if let Some(appdir) = std::env::var_os("APPDIR") {
-        return Path::new(&appdir).join("usr/bin").join(name);
-    }
+/// Returns the child and a reader for its stdout lines. `tool` names the
+/// program in error messages.
+fn spawn_logged(
+    mut process: Command,
+    log_path: &Path,
+    tool: &str,
+) -> Result<(Child, Lines<BufReader<ChildStdout>>), JobError> {
+    let log = File::create(log_path)
+        .map_err(|error| JobError::new("Cannot create the job log.", error.to_string()))?;
+    process.stdout(Stdio::piped()).stderr(log);
+    process.kill_on_drop(true);
 
-    if on_path(name) {
-        return PathBuf::from(name);
-    }
+    let mut child = process
+        .spawn()
+        .map_err(|error| JobError::new(format!("Cannot start {tool}."), error.to_string()))?;
 
-    if let Ok(executable) = std::env::current_exe()
-        && let Some(dir) = executable.parent()
-    {
-        let sibling = dir.join(name);
-        if sibling.is_file() {
-            return sibling;
-        }
-    }
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| JobError::simple(format!("{tool} gave no output.")))?;
 
-    PathBuf::from(name)
+    Ok((child, BufReader::new(stdout).lines()))
 }
 
-/// Check that a resolved binary can run.
-pub(crate) fn is_available(path: &Path) -> bool {
-    if path.components().count() > 1 || path.is_absolute() {
-        path.is_file()
-    } else {
-        on_path(&path.to_string_lossy())
-    }
-}
+/// Wait for the child and turn a failed status into a logged tool error.
+async fn wait_ok(
+    child: &mut Child,
+    tool: &str,
+    failure: &str,
+    log_path: &Path,
+) -> Result<(), JobError> {
+    let status = child
+        .wait()
+        .await
+        .map_err(|error| JobError::new(format!("Cannot wait for {tool}."), error.to_string()))?;
 
-fn on_path(name: &str) -> bool {
-    std::env::var_os("PATH")
-        .map(|paths| {
-            std::env::split_paths(&paths)
-                .map(|dir| dir.join(name))
-                .any(|candidate| candidate.is_file())
-        })
-        .unwrap_or(false)
+    if !status.success() {
+        return Err(tool_error(failure, log_path, status));
+    }
+
+    Ok(())
 }
 
 /// Download the best audio stream and report progress.
@@ -69,22 +69,8 @@ where
     S: Sink<Event> + Unpin + Send,
 {
     let log_path = temp_dir.join("yt-dlp.log");
-    let log = File::create(&log_path)
-        .map_err(|error| JobError::new("Cannot create the job log.", error.to_string()))?;
-
-    let mut process = command::yt_dlp(yt_dlp, ffmpeg_dir, &request.url, temp_dir);
-    process.stdout(Stdio::piped()).stderr(log);
-    process.kill_on_drop(true);
-
-    let mut child = process
-        .spawn()
-        .map_err(|error| JobError::new("Cannot start yt-dlp.", error.to_string()))?;
-
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| JobError::simple("yt-dlp gave no output."))?;
-    let mut lines = BufReader::new(stdout).lines();
+    let process = command::yt_dlp(yt_dlp, ffmpeg_dir, &request.url, temp_dir);
+    let (mut child, mut lines) = spawn_logged(process, &log_path, "yt-dlp")?;
     let mut meta: Option<Meta> = None;
 
     loop {
@@ -108,14 +94,7 @@ where
         }
     }
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|error| JobError::new("Cannot wait for yt-dlp.", error.to_string()))?;
-
-    if !status.success() {
-        return Err(tool_error("The download failed.", &log_path, status));
-    }
+    wait_ok(&mut child, "yt-dlp", "The download failed.", &log_path).await?;
 
     let mut meta = meta.ok_or_else(|| {
         JobError::new(
@@ -142,22 +121,8 @@ where
     S: Sink<Event> + Unpin + Send,
 {
     let log_path = temp_dir_log(input);
-    let log = File::create(&log_path)
-        .map_err(|error| JobError::new("Cannot create the job log.", error.to_string()))?;
-
-    let mut process = command::ffmpeg(ffmpeg, input, output_path, format, meta, cover);
-    process.stdout(Stdio::piped()).stderr(log);
-    process.kill_on_drop(true);
-
-    let mut child = process
-        .spawn()
-        .map_err(|error| JobError::new("Cannot start ffmpeg.", error.to_string()))?;
-
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| JobError::simple("ffmpeg gave no output."))?;
-    let mut lines = BufReader::new(stdout).lines();
+    let process = command::ffmpeg(ffmpeg, input, output_path, format, meta, cover);
+    let (mut child, mut lines) = spawn_logged(process, &log_path, "ffmpeg")?;
 
     loop {
         let line = match lines.next_line().await {
@@ -180,14 +145,7 @@ where
         }
     }
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|error| JobError::new("Cannot wait for ffmpeg.", error.to_string()))?;
-
-    if !status.success() {
-        return Err(tool_error("The conversion failed.", &log_path, status));
-    }
+    wait_ok(&mut child, "ffmpeg", "The conversion failed.", &log_path).await?;
 
     Ok(())
 }

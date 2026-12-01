@@ -22,9 +22,6 @@ impl JobError {
     }
 
     pub fn simple(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-            details: String::new(),
-        }
+        Self::new(message, String::new())
     }
 }

@@ -18,13 +18,13 @@ const DESKTOP_FILE: &str = "dript.desktop";
 const EXEC_PREFIX: &str = "Exec=";
 
 /// Path to the `.desktop` file at the standard user applications location.
-pub fn desktop_file_path() -> Option<PathBuf> {
+fn desktop_file_path() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
     Some(data.join("applications").join(DESKTOP_FILE))
 }
 
 /// Path to the app icon copied to the standard user icons location.
-pub fn icon_path() -> Option<PathBuf> {
+fn icon_path() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
     Some(data.join("icons").join("dript.png"))
 }
@@ -59,8 +59,8 @@ fn exec_value(appimage: &str) -> String {
 ///
 /// This is a no-op when `APPIMAGE` is unset. On every launch the function
 /// compares the existing `Exec=` value with the current AppImage path. When
-/// they differ, or the file is missing, it rewrites the entry and the icon.
-/// Any failure is logged and never stops the application.
+/// they differ, or the entry or icon is missing, it rewrites both. Any failure
+/// is logged and never stops the application.
 pub fn ensure() {
     #[cfg(target_os = "linux")]
     {
@@ -80,7 +80,7 @@ pub fn ensure() {
 
         let exec = exec_value(&appimage);
         let current_exec = parse_exec_from_desktop(&entry_path);
-        if current_exec.as_deref() == Some(exec.as_str()) {
+        if current_exec.as_deref() == Some(exec.as_str()) && target_icon.exists() {
             return;
         }
 

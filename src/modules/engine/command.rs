@@ -38,13 +38,13 @@ pub(crate) fn yt_dlp(
         .arg("--print")
         .arg(format!("{META_PREFIX}%(title)s\t%(duration)s"))
         .arg("-o")
-        .arg(temp_dir.join("download.%(ext)s"))
-        .arg("--")
-        .arg(url);
+        .arg(temp_dir.join("download.%(ext)s"));
 
     if let Some(dir) = ffmpeg_dir {
         command.arg("--ffmpeg-location").arg(dir);
     }
+
+    command.arg("--").arg(url);
 
     command
 }
